@@ -1,0 +1,76 @@
+/* Integrate the lab into the existing scene panel. */
+#flight-modes, #lab-bar, .lab-service, .lab-tabs, .lab-actions {
+  display:flex; align-items:center; gap:7px; min-width:0;
+}
+#flight-modes, #lab-bar {justify-content:space-between; flex:none; padding:0 13px; min-height:42px;
+  border-bottom:1px solid var(--border); background:linear-gradient(95deg,#101e32,#0c1425);}
+#flight-modes {border-top-left-radius:var(--radius-lg)}
+#lab-bar {min-height:58px;padding-block:8px; border:0; border-top:1px solid var(--border)}
+.lab-tabs {gap:18px;align-self:stretch}
+.lab-tabs button {position:relative; color:var(--text-2); font-size:13px; font-weight:600; height:100%; border:0; padding:0 2px; background:none}
+.lab-tabs button[aria-pressed=true] {color:var(--cyan-bright)}
+.lab-tabs button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 0 -1px;height:2px; background:var(--cyan);box-shadow:0 0 9px #38bdf87d}
+#flight-modes button:hover:enabled,.lab-actions button:hover:enabled {color:#fff; border-color:var(--border-accent)}
+.lab-service {font-size:11.5px;color:var(--text-2);gap:14px}
+.lab-hz {font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+#lab-connect {background:none;border:0;color:var(--cyan-bright);padding:4px 0;font-size:12px}
+#lab-connect::before {content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:7px}
+#lab-connect[data-kind="ok"] {color:var(--mint)}
+#lab-connect[data-kind="wait"] {color:var(--gold)}
+#lab-connect:disabled {opacity:1}
+#map-edit {position:absolute;inset:0;z-index:12}
+.lab-state {display:grid;gap:3px;font-size:12px;line-height:1.45;color:var(--text-2);min-width:0}
+#lab-status {color:var(--text-1); font-size:13px;font-weight:550}
+#lab-progress {font-size:11.5px}
+#lab-progress:empty {display:none}
+.lab-actions {flex:none;flex-wrap:wrap;justify-content:flex-end}
+.lab-actions button {border:1px solid var(--border-hi);background:#ffffff05;padding:7px 12px;white-space:nowrap;border-radius:7px;font:600 12px var(--font-sans);color:var(--text-1)}
+#lab-preview, [data-work="draw"] #lab-run, [data-work="sensitivity"] #lab-run {color:#061425;background:var(--cyan-bright);border-color:transparent}
+#lab-cancel {color:#ffb8c7;border-color:#fb718560}
+#lab-bar button:disabled, .lab-tabs button:disabled {opacity:.46;cursor:default}
+#lab-photo {position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center, #142338, #09101f); color:var(--text-2);font-size:12px}
+#lab-photo span {display:block; padding:12px;max-width:290px;text-align:center;line-height:1.7}
+.cgr-card.f b {font-size:clamp(10px, .9vw, 13px)}
+#workbench[data-work] .footage-panel .panel-inline-note{font-size:10px}
+@media(max-width:430px){#workbench[data-work] .footage-panel .panel-inline-note{display:none}}
+#workbench[data-work] #footage-host,#workbench[data-work] .sensor-frame img:not([src]),#workbench.editing .viewport-top-hud,
+#workbench.editing .zoom-stack,#workbench.editing .header-hint-text,#workbench.editing .panel-actions .seg-group,
+#workbench.editing #scene-reset, #workbench.editing .canvas-hud-dock,#workbench.computing .canvas-hud-dock,#workbench.no-motion .canvas-hud-dock {display:none}
+#workbench.editing #scene-host{visibility:hidden}
+#workbench.editing .sensor-frame::before {content:"Awaiting image";position:absolute;top:25%;left:0;right:0;text-align:center;color:var(--text-2);font-size:12px}
+#workbench[data-work] .scene-viewport {border-radius:0}
+#workbench[data-work] .rt-ne, #workbench[data-work] .route-opt-right {display:none}
+#workbench[data-work] .scene-panel .header-hint-text {display:none}
+#workbench[data-work=draw] .rt-dist {font-size:0}
+#workbench[data-work=draw] .rt-dist::before {content:attr(data-area);font-size:12px}
+#workbench[data-work=draw] .route-dot,#workbench[data-work=draw] .route-opt-tag {display:none}
+#workbench[data-work=draw] .route-option::before{content:attr(data-area);font-size:12px}
+#workbench[data-work=draw] .route-opt-left strong{font-size:11px}
+#workbench[data-work=draw] .route-opt-left strong::before{content:"Source · "}
+#workbench.computing .lab-tabs [aria-pressed=true],#workbench.computing #route-trigger{opacity:1}
+.summary-cell dd {font-variant-numeric: tabular-nums}
+@media(min-width: 1081px) {
+  #workbench .scene-viewport {min-height:485px}
+  #workbench[data-work] .scene-viewport {min-height:460px}
+}
+@media(max-width:1180px) {#lab-bar {flex-wrap:wrap}.lab-actions button{padding:7px 9px}}
+@media(max-width:700px){
+  .lab-tabs {gap:12px}.lab-tabs button{font-size:12px}
+  .lab-service {gap:6px}#workbench[data-work] .lab-hz{display:none}
+  #flight-modes,#lab-bar{padding-inline:9px}
+  #lab-bar {gap:8px}.lab-actions {gap:5px;flex:auto;justify-content:flex-start}
+  .lab-actions button {padding:8px;font-size:12px}
+  #lab-status{font-size:12px}
+  #lab-connect{font-size:11px}
+  #workbench.editing .scene-panel .panel-actions {display:none}
+}
+:lang(zh) #workbench.editing .sensor-frame::before{content:"等待下视图"}
+:lang(zh) #workbench[data-work=draw] .route-opt-left strong::before{content:"原路线 · "}
+#workbench.no-gateway.editing .sensor-frame::before {content:"Server disconnected";top:40%}
+:lang(zh) #workbench.no-gateway.editing .sensor-frame::before {content:"未连接服务器"}
+#workbench.no-gateway.editing .obs-reticle, #workbench.no-gateway .lab-hz {display:none}
+#workbench.no-gateway #lab-status, #workbench.public-demo #lab-connect[data-kind="off"] {color:#e6b667}
+#workbench.public-demo #lab-connect:disabled {cursor:default}
+@container flight (max-width:900px){
+  #workbench.public-demo #flight-modes .lab-service {display:none}
+}

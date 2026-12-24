@@ -1,0 +1,43 @@
+/* Allow for English headings, compact metric controls and narrow layouts. */
+.bench-shell .pair-line { grid-template-columns: 52px minmax(0,1fr) 64px; }
+.bench-shell .lenbin-head, .bench-shell .lenbin-rd, .bench-shell .bin-metric-top {
+  gap: 4px 10px; flex-wrap: wrap;
+}
+.bench-shell .bin-nums { white-space: nowrap; margin-left: auto; }
+.bench-shell .bin-key { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 14px;
+  font-size: 12px; font-weight: 600; color: var(--text-2); }
+.bench-shell .bin-key span::before { content: ""; display: inline-block; width: 16px;
+  height: 5px; margin-right: 6px; vertical-align: middle; border-radius: 8px; background: var(--cyan); }
+.bench-shell .bin-key span + span::before { background: rgba(129,140,248,.6); }
+.bench-shell .bin-nums i { color: #afb6ef; }
+.bench-bars-card .metric-pill { padding-inline: clamp(5px, .52vw, 10px); }
+.bench-shell .ablation-delta { white-space: nowrap; }
+#benchmarks .kpi-strip { grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; }
+#benchmarks .kpi-card { padding: 14px clamp(10px, 1vw, 17px); }
+#benchmarks .glossary-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+#benchmarks .efficiency .kpi-tag { color: #64e6c2; background: #30c7971a; }
+#benchmarks .efficiency strong { color: #64e6c2; }
+@media (max-width: 1330px) {
+  #benchmarks .kpi-strip { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+@media (max-width: 820px) {
+  #benchmarks .kpi-strip, #benchmarks .glossary-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 520px) {
+  #benchmarks .kpi-label { align-items: flex-start; flex-direction: column; }
+  #benchmarks .kpi-card { padding-block: 10px; }
+}
+.bench-shell .bar-mode, .bench-shell .pair-tag:not(.cgr),
+.bench-shell .ablation-model span, .bench-shell .lenbin-head span { color: var(--text-2); }
+@media (max-width: 720px) {
+  .bench-shell { padding: 10px; }
+  .bench-shell .bench-card { padding: 10px; min-width: 0; }
+  .bench-shell .bench-tab { flex: 1 0 auto; padding: 0 9px; font-size: 12px; }
+  .bench-shell .bench-tabs { width: 100%; }
+  .bench-shell .bar-row { grid-template-columns: 1fr auto; gap: 6px; }
+  .bench-shell .bar-track { grid-row: 2; grid-column: 1 / -1; height: 6px; }
+  .bench-shell .ablation-row { grid-template-columns: 1fr auto; }
+  .bench-shell .ablation-bars { grid-row: 2; grid-column: 1 / -1; }
+  .bench-shell .ablation-delta { justify-self: end; }
+  .bench-shell .lenbin-card { padding: 11px; }
+}

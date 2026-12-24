@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="ponder-api" content="">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070a12">
+<title>PonderUAV: Towards robust long-range UAV visual navigation with active self-recovering</title>
+<link rel="stylesheet" href="style.css?v=20261224">
+<link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="online.css">
+<link rel="stylesheet" href="benchmark-i18n.css">
+<link rel="stylesheet" href="layout.css">
+<link rel="icon" href="favicon.svg">
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="play" viewBox="0 0 24 24"><path d="M8 5.2 19 12 8 18.8z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="2.4"/></symbol>
+  <symbol id="prev" viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></symbol>
+  <symbol id="loop" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2 5.3M4 12V5m0 7h7"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s6-5.4 6-11a6 6 0 1 0-12 0c0 5.6 6 11 6 11Z"/><circle cx="12" cy="10" r="2"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7l2-3h4l2 3"/><circle cx="12" cy="13.5" r="3"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M4 7.5l8 4.5v9"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="keys" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M6.5 9.5h.01M10.5 9.5h.01M14.5 9.5h.01M17.5 9.5h.01M7.5 14.5h9"/></symbol>
+  <symbol id="arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <div class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 38 38" aria-hidden="true">
+          <path d="m8 27 11-19 11 19m-17-5h12m-6-14v23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="19" cy="8" r="2.7" fill="currentColor"/>
+        </svg>
+      </span>
+      <h1 class="paper-title" lang="en"><strong>PonderUAV:</strong> Towards robust long-range UAV visual navigation with active self-recovering</h1>
+    </div>
+    <nav class="top-nav" aria-label="Page navigation" data-zh-label="页面导航">
+      <button data-section="flight-deck" class="active" aria-current="location" data-zh="航迹演示">Flight demo</button>
+      <button data-section="method" data-zh="核心算法">Core algorithm</button>
+      <button data-section="benchmarks" data-zh="项目性能">Performance</button>
+    </nav>
+    <div class="top-actions">
+      <div class="lang-switch" role="group" aria-label="Language" data-zh-label="语言">
+        <button type="button" data-lang="en" lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button>
+      </div>
+      <button type="button" class="btn-ghost" id="open-hotkeys" title="Keyboard shortcuts" data-zh-title="键盘快捷键说明" aria-label="Keyboard shortcuts" data-zh-label="键盘快捷键说明">
+        <svg class="ico"><use href="#keys"/></svg>
+        <span data-zh="快捷键">Shortcuts</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="flight-deck">
+  <div id="error" class="banner" role="alert" hidden></div>
+  <section class="workbench-shell" id="workbench" aria-label="Flight workspace" data-zh-label="同步三视图航迹演示工作台" aria-busy="true">
+    <div class="stage-grid">
+      <article class="view-card scene-panel">
+        <header class="panel-head" id="flight-modes">
+          <div class="lab-tabs" role="group" aria-label="Flight mode" data-zh-label="飞行模式">
+            <button data-lab="replay" aria-pressed="true" data-zh="历史回放">Replay</button>
+            <button data-lab="sensitivity" aria-pressed="false" data-zh="路径敏感性测试">Route sensitivity</button>
+            <button data-lab="step" aria-pressed="false" data-zh="单步推演">Manual offset</button>
+            <button data-lab="draw" aria-pressed="false" data-zh="手绘试飞">Manual route</button>
+          </div>
+          <button type="button" class="icon-btn" id="tools-toggle" aria-label="Flight controls" data-zh-label="航迹控制" aria-expanded="false" aria-controls="flight-tools">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+          </button>
+          <div id="flight-tools">
+            <div class="route-dropdown" id="route-dropdown">
+              <button type="button" class="route-trigger" id="route-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Select scene and route" data-zh-label="选择实测场景与路线" disabled>
+                <svg class="ico pin-ico"><use href="#pin"/></svg>
+                <span class="rt-dist" id="route-trigger-label">Loading…</span>
+                <svg class="ico chev-ico"><use href="#chevron"/></svg>
+              </button>
+              <div class="route-menu" id="route-menu" role="listbox" aria-label="Recorded routes" data-zh-label="可选实测路线" hidden></div>
+            </div>
+            <div class="camera-tips" aria-label="3D camera controls" data-zh-label="三维相机操作">
+              <span><kbd data-zh="左拖">Drag</kbd><span data-zh="旋转">Rotate</span></span>
+              <span><kbd data-zh="Shift + 左拖">Shift + Drag</kbd><span data-zh="平移">Pan</span></span>
+              <span><kbd data-zh="Ctrl + 左拖 ↕">Ctrl + Drag ↕</kbd><span data-zh="高度">Height</span></span>
+              <span><kbd data-zh="滚轮">Wheel</kbd><span data-zh="缩放">Zoom</span></span>
+            </div>
+            <div class="lab-service">
+              <span class="lab-hz" title="Five pose samples per second with interpolation" data-zh-title="每秒采样 5 次，浏览器插值显示" data-zh="5 Hz · 插值">5 Hz · Interpolated</span>
+              <button id="lab-connect" hidden>Connect</button>
+            </div>
+            <div class="panel-actions">
+              <div class="seg-group" aria-label="Camera presets" data-zh-label="三维相机视角预设">
+                <button type="button" data-mode="orbit" aria-pressed="true" data-zh="鸟瞰">Orbit</button>
+                <button type="button" data-mode="top" aria-pressed="false" data-zh="俯视">Top</button>
+                <button type="button" data-mode="follow" aria-pressed="false" data-zh="跟随">Follow</button>
+                <button type="button" data-mode="iso" aria-pressed="false" data-zh="低空">Low</button>
+              </div>
+              <select id="camera-preset" aria-label="Camera presets" data-zh-label="三维相机视角预设">
+                <option value="orbit" data-zh="鸟瞰">Orbit</option>
+                <option value="top" data-zh="俯视">Top</option>
+                <option value="follow" data-zh="跟随">Follow</option>
+                <option value="iso" data-zh="低空">Low</option>
+              </select>
+              <button class="icon-btn" id="scene-reset" type="button" title="Reset view (R)" data-zh-title="重置视角 (R)" aria-label="Reset 3D view" data-zh-label="重置三维视角">
+                <svg class="ico"><use href="#reset"/></svg>
+              </button>
+            </div>
+          </div>
+        </header>
+        <div class="scene-viewport">
+          <div id="map-edit" hidden></div>
+          <div id="scene-host" class="surface" aria-label="Interactive 3D flight" data-zh-label="三维航迹交互画布"></div>
+
+          <div class="viewport-top-hud">
+            <div class="hud-telemetry" aria-label="Live telemetry" data-zh-label="实时飞行遥测">
+              <div class="hud-chip"><span data-zh="高度">ALT</span><strong id="hud-alt">—</strong></div>
+              <div class="hud-chip"><span id="speed-label" data-zh="速度">SPD</span><strong id="hud-spd">—</strong></div>
+              <div class="hud-chip"><span data-zh="航向">HDG</span><strong id="hud-hdg">—</strong></div>
+              <div class="hud-chip" id="hud-cte-chip"><span data-zh="偏离">Offset</span><strong id="hud-cte">—</strong></div>
+              <div class="hud-chip"><span data-zh="距终点">Goal</span><strong id="hud-goal">—</strong></div>
+            </div>
+
+            <div class="hud-layers" role="group" aria-label="Map layers" data-zh-label="显示图层开关">
+              <label class="layer-pill"><input type="checkbox" data-layer="route" checked><i class="swatch" style="background:var(--amber);color:var(--amber)"></i><span data-zh="参考线">Route</span></label>
+              <label class="layer-pill"><input type="checkbox" data-layer="corridor" checked><i class="swatch" style="background:var(--gold);color:var(--gold)"></i><span data-zh="20 m 走廊">20 m corridor</span></label>
+              <label class="layer-pill"><input type="checkbox" data-layer="trail" checked><i class="swatch" style="background:var(--cyan);color:var(--cyan)"></i><span id="path-label" data-zh="实飞路径">Flight path</span></label>
+              <label class="layer-pill"><input type="checkbox" data-layer="curtain" checked><i class="swatch" style="background:#60a5fa;color:#60a5fa"></i><span data-zh="高度投影">Projection</span></label>
+              <label class="layer-pill"><input type="checkbox" data-layer="decisions" checked><i class="swatch" style="background:var(--mint);color:var(--mint)"></i><span data-zh="CGRF 矢量">Vectors</span></label>
+            </div>
+          </div>
+
+          <div class="zoom-stack" aria-label="Zoom" data-zh-label="三维视图缩放">
+            <button class="icon-btn" id="scene-plus" type="button" title="Zoom in" data-zh-title="放大" aria-label="Zoom into the scene" data-zh-label="放大三维视图"><svg class="ico"><use href="#plus"/></svg></button>
+            <button class="icon-btn" id="scene-minus" type="button" title="Zoom out" data-zh-title="缩小" aria-label="Zoom out of the scene" data-zh-label="缩小三维视图"><svg class="ico"><use href="#minus"/></svg></button>
+          </div>
+          <div class="canvas-hud-dock" aria-label="Playback and decisions" data-zh-label="回放控制与决策帧进度条">
+            <div class="dock-transport">
+              <div class="dock-buttons">
+                <button class="icon-btn" id="previous" type="button" title="Previous decision ([)" data-zh-title="上一决策帧 ([)" aria-label="Previous decision" data-zh-label="上一决策帧"><svg class="ico"><use href="#prev"/></svg></button>
+                <button class="icon-btn play-main" id="play-button" type="button" title="Play or pause (Space)" data-zh-title="播放 / 暂停 (Space)" aria-label="Play" data-zh-label="播放"><svg class="ico"><use id="play-symbol" href="#play"/></svg></button>
+                <button class="icon-btn" id="next-decision" type="button" title="Next decision (])" data-zh-title="下一决策帧 (])" aria-label="Next decision" data-zh-label="下一决策帧"><svg class="ico"><use href="#next"/></svg></button>
+                <button class="icon-btn" id="loop-button" type="button" title="Loop (L)" data-zh-title="循环播放 (L)" aria-label="Toggle loop" data-zh-label="切换循环播放" aria-pressed="false"><svg class="ico"><use href="#loop"/></svg></button>
+                <button type="button" id="rate-btn" class="rate-btn" title="Playback speed (0.5× / 1× / 1.5× / 2× / 4×)" data-zh-title="点击切换播放倍速 (0.5× / 1× / 1.5× / 2× / 4×)" aria-label="Change playback speed" data-zh-label="切换播放倍速">1.0×</button>
+              </div>
+              <div class="dock-meta">
+                <span class="status-flag" id="replay-status"><i></i><b>Paused</b></span>
+                <output id="clock" class="clock-readout">00:00.0 <span>/ 00:00.0</span></output>
+              </div>
+            </div>
+
+            <div class="dock-divider" aria-hidden="true"></div>
+
+            <div class="dock-timeline">
+              <div class="scrub-row">
+                <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Flight progress" data-zh-label="飞行进度条">
+                <div id="markers" class="decision-frames" role="group" aria-label="Jump to a decision" data-zh-label="决策帧快速跳转"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="lab-bar" hidden>
+          <div class="lab-state">
+            <strong id="lab-status" role="status"></strong>
+            <span id="lab-progress"></span>
+          </div>
+          <div class="lab-actions">
+            <button id="lab-back" hidden data-zh="返回编辑">Edit route</button>
+            <button id="lab-preview" data-zh="计算下一步">Plan next step</button>
+            <button id="lab-step" title="Observe again and fly one step from the current position" data-zh-title="从当前放置位置重新观测并执行一步" data-zh="执行一步">Fly one step</button>
+            <button id="lab-run">Start flight</button>
+            <button id="lab-cancel" hidden data-zh="停止任务">Stop</button>
+          </div>
+        </div>
+      </article>
+      <div class="side-views">
+        <article class="view-card footage-panel">
+          <header class="panel-head">
+            <div class="panel-title">
+              <span class="panel-title-icon indigo"><svg class="ico"><use href="#camera"/></svg></span>
+              <h2 data-zh="高空俯拍图">Aerial view</h2>
+              <span class="panel-inline-note" data-zh="上方 45m · 100°">45 m above · 100°</span>
+            </div>
+          </header>
+          <div class="footage-viewport">
+            <div id="footage-host" class="surface" role="group" aria-label="Synchronized aerial footage" data-zh-label="高空俯拍同步视频"></div>
+            <div id="lab-photo" hidden>
+              <svg class="camera-off" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 6h2l1-2h6l2 4h5a3 3 0 0 1 3 3v12M24 26H6a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3M11 14a6 6 0 0 0 8 8m2-5a5 5 0 0 0-5-5M3 3l26 26"/>
+              </svg>
+              <span>Unavailable</span>
+            </div>
+          </div>
+        </article>
+        <article class="view-card vlm-panel" aria-label="Onboard view and decision" data-zh-label="决策下视图与单步参数">
+          <header class="panel-head">
+            <div class="panel-title">
+              <span class="panel-title-icon violet"><svg class="ico"><use href="#eye"/></svg></span>
+              <h2><span data-zh="决策下视图">Decision view</span><span id="decision-index" class="step-tag">—</span></h2>
+            </div>
+            <span class="state-badge" id="decision-state" data-state="NORMAL">NORMAL</span>
+          </header>
+
+          <div class="vlm-narrow-body">
+            <div class="vlm-visual-row">
+              <div class="sensor-frame">
+                <img id="obs-img" referrerpolicy="no-referrer" alt="Onboard image used for this decision" data-zh-alt="无人机机载下视相机决策观测画面" loading="eager">
+                <div class="obs-reticle" aria-hidden="true"></div>
+                <div class="sensor-tag"><b id="obs-mode">Model input</b><span id="obs-angle"></span></div>
+              </div>
+
+              <div class="cgr-stack" aria-label="Current decision points" data-zh-label="当前步 CGRF 决策锚点">
+                <div class="cgr-card c" title="Estimated drone position (0–100)" data-zh-title="模型估计的当前位置 (0-100 归一化坐标)">
+                  <i>C</i>
+                  <div class="cgr-card-text"><span data-zh="预测位置">Position</span><b id="tok-c">—</b></div>
+                </div>
+                <div class="cgr-card r" title="Predicted point ahead on the route" data-zh-title="模型预测的路线前方参考点">
+                  <i>R</i>
+                  <div class="cgr-card-text"><span data-zh="参考点">Lookahead</span><b id="tok-r">—</b></div>
+                </div>
+                <div class="cgr-card g" title="Estimated goal position" data-zh-title="模型预测的终点坐标">
+                  <i>G</i>
+                  <div class="cgr-card-text"><span data-zh="预测终点">Goal</span><b id="tok-g">—</b></div>
+                </div>
+                <div class="cgr-card f" title="Waypoint computed by PonderUAV" data-zh-title="PonderUAV 计算的下一航点">
+                  <i>F</i>
+                  <div class="cgr-card-text"><span data-zh="下发航点">Waypoint</span><b id="tok-f">—</b></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="diag-mini-grid">
+              <div class="diag-cell"><span data-zh="下发步长">Step</span><strong id="diag-step">—</strong></div>
+              <div class="diag-cell"><span data-zh="定位误差">Loc. error</span><strong id="diag-loc">—</strong></div>
+              <div class="diag-cell"><span data-zh="走廊偏离">Offset</span><strong id="diag-cte">—</strong></div>
+              <div class="diag-cell"><span data-zh="推理耗时">Inference</span><strong id="diag-wall">—</strong></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+  <dl class="summary-ribbon" aria-label="Flight summary" data-zh-label="当前航程汇总">
+    <div class="summary-cell"><dt data-zh="参考航程">Route length</dt><dd id="stat-length">—</dd></div>
+    <div class="summary-cell"><dt data-zh="终点误差 NE">Goal error (NE)</dt><dd id="stat-ne">—</dd></div>
+    <div class="summary-cell"><dt data-zh="实飞用时">Flight time</dt><dd id="stat-time">—</dd></div>
+    <div class="summary-cell"><dt data-zh="走廊保持 (≤20m)">In corridor (≤20 m)</dt><dd id="stat-corridor">—</dd></div>
+    <div class="summary-cell"><dt data-zh="平均 / 峰值偏离">Mean / max offset</dt><dd id="stat-cte-range">—</dd></div>
+    <div class="summary-cell"><dt data-zh="决策步数 · 推理硬件">Decisions · GPU</dt><dd id="stat-calls">—</dd></div>
+  </dl>
+
+  <section class="showcase-section" id="method" aria-labelledby="method-title">
+    <div class="section-head">
+      <h2 id="method-title" data-zh="核心算法">Core algorithm</h2>
+      <button class="btn-ghost" id="try-step" data-zh="试试单步推演">Try manual offset</button>
+    </div>
+    <div class="pipeline-grid">
+      <article class="pipe-card">
+        <span class="pipe-num" data-zh="阶段 01">STEP 01</span>
+        <h3 data-zh="对照两幅图">Match the two views</h3>
+        <p data-zh="模型对照标有参考路线的全局地图（VSIM）和无人机当前的下视图。">The model compares the route map (VSIM) with the current view from the drone.</p>
+      </article>
+      <article class="pipe-card">
+        <span class="pipe-num" data-zh="阶段 02">STEP 02</span>
+        <h3 data-zh="定位 C、G、R">Locate C, G and R</h3>
+        <p data-zh="模型在地图上估计当前位置 C、终点 G 和路线前方的参考点 R。">It locates the drone (C), the goal (G) and a point ahead on the route (R).</p>
+      </article>
+      <article class="pipe-card">
+        <span class="pipe-num" data-zh="阶段 03">STEP 03</span>
+        <h3 data-zh="规划下一航点 F">Plan waypoint F</h3>
+        <p data-zh="PonderUAV 沿 C 到 R 的方向规划航点 F，接近终点时缩短步长。">PonderUAV plans F along the direction from C to R and shortens the step near the goal.</p>
+      </article>
+      <article class="pipe-card">
+        <span class="pipe-num" data-zh="阶段 04">STEP 04</span>
+        <h3 data-zh="飞行与纠偏">Fly and correct</h3>
+        <p data-zh="无人机每飞一步就重新观测。若偏离路线，下一步会向前方参考点靠拢。">After each move, the drone takes a new image. If it drifts, it steers back toward the route ahead.</p>
+      </article>
+    </div>
+  </section>
+  <section class="showcase-section" id="benchmarks" aria-labelledby="bench-title">
+    <div class="section-head"><h2 id="bench-title" data-zh="项目性能">Performance</h2></div>
+    <div class="kpi-strip">
+      <div class="kpi-card accent">
+        <div class="kpi-label"><span data-zh="纠偏成功率 RSR">Recovery · RSR</span><span class="kpi-tag" data-zh="侧偏 30 m">30 m offset</span></div>
+        <div class="kpi-val">95.0%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span data-zh="到达率 SR@20">Arrival · SR@20</span><span class="kpi-tag" data-zh="200 条路线">200 routes</span></div>
+        <div class="kpi-val">75.0%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span data-zh="循迹成功率 TSR">Tracking · TSR</span><span class="kpi-tag">CAR ≥ 90%</span></div>
+        <div class="kpi-val">55.0%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span data-zh="平均恢复距离 RD ↓">Distance · RD ↓</span><span class="kpi-tag" data-zh="限距 50 m">50 m limit</span></div>
+        <div class="kpi-val">21.05 m</div>
+      </div>
+      <div class="kpi-card efficiency">
+        <div class="kpi-label"><span data-zh="单轮推理时间 ↓">Inference time ↓</span><span class="kpi-tag" data-zh="每次调用">per call</span></div>
+        <div class="kpi-val"><span data-kpi="seconds"></span> s</div>
+      </div>
+      <div class="kpi-card efficiency">
+        <div class="kpi-label"><span data-zh="VLM 调用次数 ↓">VLM calls ↓</span><span class="kpi-tag" data-zh="每条任务">per episode</span></div>
+        <div class="kpi-val"><span data-kpi="calls"></span><span data-zh=" 次"></span></div>
+      </div>
+    </div>
+    <div class="bench-shell" id="benchmark-root"></div>
+    <p class="bench-footnote" data-zh="4 个 API 模型采用航向模式，与 PonderUAV、TrackUAV 和 TravelUAV* 三个本地模型对比。TSR、CAR、nDTW、SR@20、SPL 衡量循迹，RPS、RSR、RD 衡量侧偏 30 m 后的恢复。RD 只统计成功恢复的任务，需结合 RSR 解读。">Four API models in heading mode are compared with three local models (PonderUAV, TrackUAV and TravelUAV*). TSR, CAR, nDTW, SR@20 and SPL measure tracking. RPS, RSR and RD measure recovery after a 30 m lateral offset. RD averages successful recoveries only, so read it alongside RSR.</p>
+    <div class="glossary-grid" aria-label="Metric definitions" data-zh-label="评测指标速查">
+      <div class="gloss-item"><strong>SR@20</strong><span data-zh="到达率">Arrival rate</span><p data-zh="结束时距终点不超过 20 m 的任务占比。">Flights ending within 20 m of the goal.</p></div>
+      <div class="gloss-item"><strong>TSR</strong><span data-zh="循迹成功率">Tracking success</span><p data-zh="到达终点且 CAR 不低于 90% 的任务占比。">Flights reaching the goal with CAR of at least 90%.</p></div>
+      <div class="gloss-item"><strong>CAR</strong><span data-zh="走廊贴合率">Corridor adherence</span><p data-zh="航迹中距参考路线不超过 20 m 的部分所占比例。">Fraction of the flight path within 20 m of the route.</p></div>
+      <div class="gloss-item corr"><strong>RSR</strong><span data-zh="纠偏成功率">Recovery success</span><p data-zh="偏航后飞行 50 m 内回到走廊并稳定前进的任务占比。">Flights returning to stable forward tracking within 50 m of travel.</p></div>
+      <div class="gloss-item corr"><strong>RD ↓</strong><span data-zh="恢复距离">Recovery distance</span><p data-zh="成功纠偏时，从偏航到恢复循迹的平均飞行距离。">Mean distance flown to resume tracking after a deviation.</p></div>
+      <div class="gloss-item corr"><strong>RPS</strong><span data-zh="恢复得分">Recovery score</span><p data-zh="恢复距离越短，得分越高。未恢复记零分。">Shorter recoveries score higher. Failed recoveries score zero.</p></div>
+      <div class="gloss-item efficiency"><strong>Time ↓</strong><span data-zh="单轮推理时间">Inference time</span><p data-zh="普通循迹中每次 VLM 调用的平均耗时。API 计入网络和排队时间。">Mean time per VLM call during tracking. API times include network and queue delays.</p></div>
+      <div class="gloss-item efficiency"><strong>Calls ↓</strong><span data-zh="VLM 调用次数">VLM calls</span><p data-zh="每条普通循迹任务平均调用 VLM 的次数，包含提前结束的任务。">Mean VLM calls per tracking episode, including flights that end early.</p></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="hotkey-dialog" class="hotkey-dialog" aria-labelledby="hotkey-title">
+  <div class="dialog-head">
+    <h3 id="hotkey-title" data-zh="键盘快捷键">Keyboard shortcuts</h3>
+    <button type="button" class="icon-btn" id="close-hotkeys" aria-label="Close" data-zh-label="关闭">✕</button>
+  </div>
+  <div class="hotkey-list">
+    <div class="hotkey-row"><span data-zh="相机旋转">Rotate camera</span><kbd data-zh="左拖">Drag</kbd></div>
+    <div class="hotkey-row"><span data-zh="相机平移">Pan camera</span><kbd data-zh="Shift + 左拖">Shift + Drag</kbd></div>
+    <div class="hotkey-row"><span data-zh="相机高度">Camera height</span><kbd data-zh="Ctrl + 左拖 ↕">Ctrl + Drag ↕</kbd></div>
+    <div class="hotkey-row"><span data-zh="相机缩放">Zoom camera</span><kbd data-zh="滚轮">Wheel</kbd></div>
+    <div class="hotkey-row"><span data-zh="播放 / 暂停回放">Play or pause</span><kbd>Space</kbd></div>
+    <div class="hotkey-row"><span data-zh="快退 / 快进 5 秒">Jump back or forward 5 s</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
+    <div class="hotkey-row"><span data-zh="切换上一 / 下一决策帧">Previous or next decision</span><span><kbd>[</kbd> <kbd>]</kbd></span></div>
+    <div class="hotkey-row"><span data-zh="三维视角预设（鸟瞰/俯视/跟随/低空）">Orbit, top, follow or low</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span></div>
+    <div class="hotkey-row"><span data-zh="重置三维相机视角">Reset the camera</span><kbd>R</kbd></div>
+    <div class="hotkey-row"><span data-zh="开启 / 关闭循环回放">Toggle loop</span><kbd>L</kbd></div>
+    <div class="hotkey-row"><span data-zh="打开 / 关闭快捷键面板">Toggle shortcuts</span><kbd>?</kbd></div>
+  </div>
+</dialog>
+
+<script src="app.js?v=20261224" type="module"></script>
+</body>
+</html>
