@@ -156,8 +156,8 @@
     border-radius:10px; padding:10px;box-shadow:0 8px 28px #0007;border:1px solid #365777;
     width:min(324px,calc(100% - 12px));gap:9px;flex-wrap:wrap;justify-content:space-between;align-items:center}
   #tools-toggle[aria-expanded=true]+#flight-tools {display:flex}
-  #flight-modes .route-menu {min-width:250px}
-  #route-dropdown {margin-left:auto}
+  #flight-modes .route-menu {min-width:250px; left:0; right:auto}
+  #route-dropdown {margin-right:auto}
   #workbench #lab-bar {gap:6px}
   #lab-bar .lab-actions button{font-size:11.5px;padding:7px}
   .kpi-label {font-size:11px}
@@ -177,17 +177,39 @@
   #flight-modes {padding-inline:6px;gap:5px}
 }
 
-/* Anchor the shortcut legend to the zoom controls as the playback dock changes height. */
+/* Only the disclosure receives pointer events. Dragging over the hints still moves the camera. */
+.shortcut-guide {position:relative; height:26px; color:#fff}
+.shortcut-guide summary {
+  display:grid; place-items:center; width:28px; height:100%; list-style:none;
+  cursor:pointer; border-radius:5px; color:#e4f8ff
+}
+.shortcut-guide summary::-webkit-details-marker {display:none}
+.shortcut-guide summary:is(:hover,:focus-visible) {color:#7ce8ff}
+.shortcut-guide summary .ico {
+  width:18px; height:18px; stroke-width:2.3;
+  filter:drop-shadow(0 0 1px #020813) drop-shadow(0 1px 1px #020813)
+}
+.shortcut-guide[open] .unfold, .shortcut-guide:not([open]) .fold {display:none}
 .camera-tips {
-  position:absolute; right:calc(100% + 9px); inset-block:0;
-  display:grid; grid-template-columns:auto auto; align-content:center; gap:4px 14px;
-  width:max-content; padding:0 11px; pointer-events:none; user-select:none;
-  background:rgba(9,16,30,.86); backdrop-filter:blur(8px); border:1px solid #96c8ea45;
-  border-radius:9px; color:#d4e1f1; font-size:clamp(11px,1cqw,12px); white-space:nowrap
+  position:absolute; right:100%; inset-block:0; width:max-content; pointer-events:none; user-select:none;
+  display:flex; align-items:center; gap:clamp(12px,1.5cqw,22px); white-space:nowrap;
+  font:600 clamp(11px,1.05cqw,13px)/1.4 var(--font-sans);
+  -webkit-text-stroke:2.6px #06101e; paint-order:stroke fill; text-shadow:0 1px 3px #020814
 }
 .camera-tips > span {display:flex; gap:5px; align-items:center}
-.camera-tips kbd {font:600 1em/1.4 var(--font-sans); color:#91e0ff}
-@container flight (max-width:440px) {
-  .camera-tips {padding-inline:7px; font-size:10px; column-gap:8px; right:calc(100% + 6px)}
+.camera-tips kbd {padding:0; border:0; background:none; color:#93e7ff; font:inherit}
+.camera-tips .short-key {display:none}
+/* On narrow maps the compass and scale occupy the full lower-left corner. */
+@container flight (width < 640px) {
+  .zoom-stack {bottom:190px}
+}
+@container flight (max-width:470px) {
+  .camera-tips {gap:8px; font-size:clamp(10px,2.9cqw,11px); -webkit-text-stroke-width:2px}
   .camera-tips > span {gap:3px}
+  .camera-tips .short-key {display:inline}
+  .camera-tips .full-key {display:none}
+}
+@container flight (max-width:340px) {
+  .camera-tips {gap:5px; letter-spacing:-.2px}
+  .camera-tips > span {gap:2px}
 }

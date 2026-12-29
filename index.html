@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="editor.css">
 <link rel="stylesheet" href="online.css?v=flight-bar-2">
 <link rel="stylesheet" href="benchmark-i18n.css">
-<link rel="stylesheet" href="layout.css?v=flight-bar-2">
+<link rel="stylesheet" href="layout.css?v=flight-bar-3">
 <link rel="icon" href="favicon.svg">
 </head>
 <body>
@@ -95,6 +95,14 @@
               <span class="lab-hz" title="Five pose samples per second with interpolation" data-zh-title="每秒采样 5 次，浏览器插值显示" data-zh="5 Hz · 插值">5 Hz · Interpolated</span>
               <button id="lab-connect" hidden>Connect</button>
             </div>
+            <div class="route-dropdown" id="route-dropdown">
+              <button type="button" class="route-trigger" id="route-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Select scene and route" data-zh-label="选择实测场景与路线" disabled>
+                <svg class="ico pin-ico"><use href="#pin"/></svg>
+                <span class="rt-dist" id="route-trigger-label">Loading…</span>
+                <svg class="ico chev-ico"><use href="#chevron"/></svg>
+              </button>
+              <div class="route-menu" id="route-menu" role="listbox" aria-label="Recorded routes" data-zh-label="可选实测路线" hidden></div>
+            </div>
             <div class="panel-actions">
               <div class="seg-group" aria-label="Camera presets" data-zh-label="三维相机视角预设">
                 <button type="button" data-mode="orbit" aria-pressed="true" data-zh="鸟瞰">Orbit</button>
@@ -111,14 +119,6 @@
               <button class="icon-btn" id="scene-reset" type="button" title="Reset view (R)" data-zh-title="重置视角 (R)" aria-label="Reset 3D view" data-zh-label="重置三维视角">
                 <svg class="ico"><use href="#reset"/></svg>
               </button>
-            </div>
-            <div class="route-dropdown" id="route-dropdown">
-              <button type="button" class="route-trigger" id="route-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Select scene and route" data-zh-label="选择实测场景与路线" disabled>
-                <svg class="ico pin-ico"><use href="#pin"/></svg>
-                <span class="rt-dist" id="route-trigger-label">Loading…</span>
-                <svg class="ico chev-ico"><use href="#chevron"/></svg>
-              </button>
-              <div class="route-menu" id="route-menu" role="listbox" aria-label="Recorded routes" data-zh-label="可选实测路线" hidden></div>
             </div>
           </div>
         </header>
@@ -145,14 +145,20 @@
           </div>
 
           <div class="zoom-stack" role="group" aria-label="3D camera controls" data-zh-label="三维相机操作">
-            <div class="camera-tips">
-              <span><kbd data-zh="左拖">Drag</kbd><span data-zh="旋转">Rotate</span></span>
-              <span><kbd data-zh="Shift + 左拖">Shift + Drag</kbd><span data-zh="平移">Pan</span></span>
-              <span><kbd data-zh="滚轮">Wheel</kbd><span data-zh="缩放">Zoom</span></span>
-              <span><kbd data-zh="Ctrl + 左拖 ↕">Ctrl + Drag ↕</kbd><span data-zh="高度">Height</span></span>
-            </div>
             <button class="icon-btn" id="scene-plus" type="button" title="Zoom in" data-zh-title="放大" aria-label="Zoom into the scene" data-zh-label="放大三维视图"><svg class="ico"><use href="#plus"/></svg></button>
             <button class="icon-btn" id="scene-minus" type="button" title="Zoom out" data-zh-title="缩小" aria-label="Zoom out of the scene" data-zh-label="缩小三维视图"><svg class="ico"><use href="#minus"/></svg></button>
+            <details class="shortcut-guide" open>
+              <summary title="Toggle camera shortcuts" data-zh-title="收起或展开视角快捷键" aria-label="Camera shortcuts" data-zh-label="视角快捷键">
+                <svg class="ico fold" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg>
+                <svg class="ico unfold" aria-hidden="true"><use href="#keys"/></svg>
+              </summary>
+              <div class="camera-tips">
+                <span><kbd data-zh="左拖">Drag</kbd><span data-zh="旋转">Rotate</span></span>
+                <span><kbd class="full-key" data-zh="Shift + 左拖">Shift + Drag</kbd><kbd class="short-key" data-zh="⇧左拖">⇧Drag</kbd><span data-zh="平移">Pan</span></span>
+                <span><kbd data-zh="滚轮">Wheel</kbd><span data-zh="缩放">Zoom</span></span>
+                <span><kbd class="full-key" data-zh="Ctrl + 左拖 ↕">Ctrl + Drag ↕</kbd><kbd class="short-key">Ctrl↕</kbd><span data-zh="高度">Height</span></span>
+              </div>
+            </details>
           </div>
           <div class="canvas-hud-dock" aria-label="Playback and decisions" data-zh-label="回放控制与决策帧进度条">
             <div class="dock-transport">
