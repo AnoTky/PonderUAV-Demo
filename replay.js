@@ -163,6 +163,48 @@ export function buildTelemetry(replay) {
   };
 }
 
+// Speeds relative to each ideal leg's mean. The curve changes the displayed
+// progress within a leg, never its duration, endpoint, or decision timestamps.
+const CRUISE = 1.2;
+const THROUGH = 0.36;
+
+// Each ramp removes half of the extra distance that flying the whole leg at
+// cruise speed would add. This keeps the middle of the leg fixed even if the
+// next waypoint arrives while the aircraft is moving.
+const rampFraction = edge => (CRUISE - 1) / (CRUISE - edge);
+
+function junctionSpeed(before, after) {
+  if (!before || !after) return 0;
+  const speed = THROUGH * Math.min(before.meanSpeed, after.meanSpeed);
+  if (!speed) return 0;
+  const brakeAt = before.end - (before.end - before.start) * rampFraction(speed / before.meanSpeed);
+  // A late command must not rewrite a braking manoeuvre that is already visible.
+  return after.receivedAt <= brakeAt ? speed : 0;
+}
+
+function idealMotion(legs, t) {
+  const i = floorIndex(legs, t, leg => leg.start);
+  const leg = legs[i];
+  if (!leg || t >= leg.end || !leg.meanSpeed) return {sampleTime:t, speed:0};
+  const duration = leg.end - leg.start;
+  const u = Math.max(0, (t - leg.start) / duration);
+  const braking = u > .5;
+  const edge = (braking ? junctionSpeed(leg, legs[i+1]) : junctionSpeed(legs[i-1], leg)) / leg.meanSpeed;
+  const width = rampFraction(edge);
+  const phase = braking ? 1 - u : u;
+  let progress = .5 + CRUISE * (u - .5);
+  let rate = CRUISE;
+  if (phase < width) {
+    const x = phase / width;
+    // Smoothstep velocity and its integral. Acceleration vanishes at both
+    // ends of the ramp. Mirror the distance for braking.
+    rate = edge + (CRUISE - edge) * x*x*(3 - 2*x);
+    const distance = edge * phase + (CRUISE - edge) * width * x*x*x*(1 - .5*x);
+    progress = braking ? 1 - distance : distance;
+  }
+  return {sampleTime:leg.start + duration * progress, speed:leg.meanSpeed * rate};
+}
+
 export function replayState(replay, videoTime, telemetry = null) {
   const ci = Math.max(0, floorIndex(replay.camera, videoTime));
   const camera = replay.camera[ci] ?? null;
@@ -175,19 +217,23 @@ export function replayState(replay, videoTime, telemetry = null) {
   const decisionList = telemetry?.decisions ?? replay.decisions;
   const i = floorIndex(decisionList, t, d => d.t);
   const latest = decisionList[i] ?? null;
-  const pose = poseAt(replay.poses, t);
+  const motion = replay.control_mode === 'ideal' && replay.legs?.length
+    ? idealMotion(replay.legs, t) : null;
+  const pose = poseAt(replay.poses, motion?.sampleTime ?? t);
   const alpha = latest ? 1 - 0.48 * Math.max(0, Math.min(1, (t - latest.t - 0.5) / 2.6)) : 0;
 
-  // Instantaneous ground speed over a small window (~0.3s) for smooth HUD readout.
+  // Live HUD speed follows the exact motion curve. Recorded flights retain
+  // their measured ground speed over a short time window.
   const idx = pose.lastSampleIndex;
-  // Extra decision frames can be only milliseconds apart. Measure over
-  // elapsed flight time so that the last tiny interval cannot dominate.
-  const prevIdx = Math.max(0, floorIndex(replay.poses, t - .2));
-  const nextIdx = Math.min(replay.poses.length - 1, Math.max(idx+1,floorIndex(replay.poses,t+.2)));
-  const pA = replay.poses[prevIdx], pB = replay.poses[nextIdx];
-  let speed = 0;
-  if (latest?.state !== 'STOP' && pA && pB && pB[0] - pA[0] > 1e-4) {
-    speed = Math.hypot(pB[1] - pA[1], pB[2] - pA[2]) / (pB[0] - pA[0]);
+  let speed = motion?.speed ?? 0;
+  if (latest?.state === 'STOP') speed = 0;
+  else if (!motion) {
+    const prevIdx = Math.max(0, floorIndex(replay.poses, t - .2));
+    const nextIdx = Math.min(replay.poses.length - 1, Math.max(idx+1,floorIndex(replay.poses,t+.2)));
+    const pA = replay.poses[prevIdx], pB = replay.poses[nextIdx];
+    if (pA && pB && pB[0] - pA[0] > 1e-4) {
+      speed = Math.hypot(pB[1] - pA[1], pB[2] - pA[2]) / (pB[0] - pA[0]);
+    }
   }
   const groundZ = telemetry?.groundZ ?? Number(replay.vsim?.reference_plane_z ?? 0);
   const goal = telemetry?.goal ?? replay.reference_xy?.at(-1) ?? null;

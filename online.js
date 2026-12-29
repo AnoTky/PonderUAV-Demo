@@ -258,6 +258,12 @@ export function appendPose(live,p) {
     return;
   }
   if(live.control_mode==='ideal') {
+    // Remember real waypoint boundaries before inserting the 1 m samples.
+    // The displayed time (not network time) determines whether we can fly through.
+    (live.legs ??= []).push({
+      start:last[0], end:p[0], receivedAt:live.shown ?? 0,
+      meanSpeed:Math.hypot(p[1]-last[1],p[2]-last[2])/(p[0]-last[0]),
+    });
     const n=Math.min(2048,Math.ceil(Math.hypot(p[1]-last[1],p[2]-last[2],p[3]-last[3])));
     for(let i=1;i<n;i++){
       const t=last[0]+(p[0]-last[0])*i/n;
