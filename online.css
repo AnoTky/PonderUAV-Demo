@@ -1,16 +1,12 @@
 /* Integrate the lab into the existing scene panel. */
-#flight-modes, #lab-bar, .lab-service, .lab-tabs, .lab-actions {
+#flight-modes, #lab-bar, .lab-service, .lab-actions {
   display:flex; align-items:center; gap:7px; min-width:0;
 }
 #flight-modes, #lab-bar {justify-content:space-between; flex:none; padding:0 13px; min-height:42px;
   border-bottom:1px solid var(--border); background:linear-gradient(95deg,#101e32,#0c1425);}
 #flight-modes {border-top-left-radius:var(--radius-lg)}
 #lab-bar {min-height:58px;padding-block:8px; border:0; border-top:1px solid var(--border)}
-.lab-tabs {gap:18px;align-self:stretch}
-.lab-tabs button {position:relative; color:var(--text-2); font-size:13px; font-weight:600; height:100%; border:0; padding:0 2px; background:none}
-.lab-tabs button[aria-pressed=true] {color:var(--cyan-bright)}
-.lab-tabs button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 0 -1px;height:2px; background:var(--cyan);box-shadow:0 0 9px #38bdf87d}
-#flight-modes button:hover:enabled,.lab-actions button:hover:enabled {color:#fff; border-color:var(--border-accent)}
+#flight-tools button:hover:enabled,.lab-actions button:hover:enabled {color:#fff; border-color:var(--border-accent)}
 .lab-service {font-size:11.5px;color:var(--text-2);gap:14px}
 .lab-hz {font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 #lab-connect {background:none;border:0;color:var(--cyan-bright);padding:4px 0;font-size:12px}
@@ -55,7 +51,6 @@
 }
 @media(max-width:1180px) {#lab-bar {flex-wrap:wrap}.lab-actions button{padding:7px 9px}}
 @media(max-width:700px){
-  .lab-tabs {gap:12px}.lab-tabs button{font-size:12px}
   .lab-service {gap:6px}#workbench[data-work] .lab-hz{display:none}
   #flight-modes,#lab-bar{padding-inline:9px}
   #lab-bar {gap:8px}.lab-actions {gap:5px;flex:auto;justify-content:flex-start}
