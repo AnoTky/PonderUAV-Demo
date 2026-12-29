@@ -35,6 +35,8 @@ const serverLabels = {
   '未连接服务器':'Server disconnected',
   '已有试飞任务正在运行。':'You already have a flight in progress.',
   '请求过于频繁，请稍后重试。':'Too many requests. Try again shortly.',
+  '试用额度已用完，请稍后再试。':'The trial limit has been reached. Please try again later.',
+  '当前没有空闲显卡，请稍后再试。':'No GPU is available right now. Please try again later.',
   '试飞超时，请重新提交。':'The flight timed out. Start again.',
   '请求来源不受支持。':'This site cannot access the flight service.',
   '暂时无法连接推理服务。':'The inference service is currently unavailable.',
@@ -61,6 +63,8 @@ const serverLabels = {
   '当前试飞任务较多，请稍后重试。':'The queue is full. Try again later.',
   '正在预热模型':'Warming up the model…',
   '等待仿真':'Waiting for the simulator…',
+  '已排队，等待同一网络的上一条任务完成。':'Queued until the previous flight on this network finishes.',
+  '同一网络已有一条任务排队，请稍后再试。':'This network already has a flight queued. Please try again later.',
   '推理服务初始化失败。':'The inference service failed to start.',
   '正在准备导航地图':'Preparing the navigation map…',
   '仿真未完成，请检查场景和推理服务。':'The simulation stopped. Check the scene and inference service.',
@@ -87,7 +91,7 @@ function message(text) {
 }
 // No meta tag: local demo with its own bridge. Empty tag: static Pages site.
 // An API origin is supplied at build time, never through a visitor's URL.
-export function flightGateway(setting, pageOrigin) {
+export function flightGateway(setting, pageOrigin, transport='') {
   const shared = setting !== null;
   let origin = shared ? null : pageOrigin;
   if (setting) {
@@ -102,13 +106,16 @@ export function flightGateway(setting, pageOrigin) {
     } catch { /* Keep the static viewer available if configuration is invalid. */ }
   }
   const unavailable = shared && !origin;
+  const poll = shared && !unavailable &&
+    (transport === 'poll' || /\.(?:trycloudflare\.com|ngrok-free\.(?:app|dev))$/.test(new URL(origin).hostname));
   // Preserve the local bridge's same-origin checks. Only the remote gateway
   // uses a job ticket instead of the original local session.
   const options = shared ? {cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'}
     : {cache:'no-store'};
   async function api(endpoint,init={}) {
     if (unavailable || (shared && !['health','jobs'].includes(endpoint))) throw new Error('未连接服务器');
-    const response = await fetch(origin+'/api/'+endpoint,{...options,...init,signal:AbortSignal.timeout(15000)});
+    const response = await fetch(origin+'/api/'+endpoint,{...options,...init,
+      headers:{Accept:'application/json',...init.headers},signal:AbortSignal.timeout(15000)});
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || (response.status===429?'当前试飞任务较多，请稍后重试。':'请求失败'));
     return data;
@@ -124,6 +131,9 @@ export function flightGateway(setting, pageOrigin) {
     }
     return {
       events: signed(prefix+'/events'),
+      open() {
+        return poll ? new PollFeed(signed(prefix+'/poll'),options) : new EventSource(this.events);
+      },
       image(path) {
         if(!path)return null;
         if (typeof path!=='string' || !path.startsWith(prefix+'/') ||
@@ -138,6 +148,77 @@ export function flightGateway(setting, pageOrigin) {
     };
   }
   return {shared,unavailable,api,session};
+}
+
+// Quick Tunnels buffer event streams. Read the same ordered events in short
+// batches instead; a retry always starts at the last delivered event ID.
+class PollFeed extends EventTarget {
+  constructor(url,options) {
+    super();
+    this.url=new URL(url);
+    this.options=options;
+    this.cursor=0;
+    this.readyState=0;
+    this.retry=500;
+    this.timer=setTimeout(()=>this.read(),0);
+  }
+  close() {
+    this.readyState=2;
+    clearTimeout(this.timer);
+    this.request?.abort();
+  }
+  fail() {
+    this.close();
+    this.onerror?.();
+  }
+  async read() {
+    if(this.readyState===2)return;
+    const start=performance.now();
+    const request=this.request=new AbortController();
+    // The server holds a request for at most eight seconds.
+    const timeout=setTimeout(()=>request.abort(),18000);
+    this.url.searchParams.set('cursor',this.cursor);
+    let batch;
+    try {
+      const r=await fetch(this.url.href,{...this.options,mode:'cors',headers:{Accept:'application/json'},signal:request.signal});
+      if(this.readyState===2)return;
+      if(!r.ok) {
+        if(r.status>=400 && r.status<500 && ![408,429].includes(r.status))return this.fail();
+        throw new Error('Retry poll');
+      }
+      batch=await r.json();
+    } catch {
+      if(this.readyState===2)return;
+      this.readyState=0;
+      this.onerror?.();
+      if(this.readyState!==2)this.timer=setTimeout(()=>this.read(),this.retry);
+      this.retry=Math.min(this.retry*2,8000);
+      return;
+    } finally {
+      clearTimeout(timeout);
+      this.request=null;
+    }
+    if(this.readyState===2)return;
+    if(this.readyState===0) {
+      this.readyState=1;
+      this.retry=500;
+      this.onopen?.();
+    }
+    // A missing ID or an end without a terminal result must not leave the UI busy.
+    if(!Array.isArray(batch?.events) || typeof batch.finished!=='boolean')return this.fail();
+    for(const row of batch.events) {
+      if(this.readyState===2)return;
+      if(!Number.isSafeInteger(row?.id) || row.id<1)return this.fail();
+      if(row.id<=this.cursor)continue;
+      if(row.id!==this.cursor+1 || typeof row.event!=='string' || !row.data)return this.fail();
+      this.cursor=row.id;
+      this.dispatchEvent(new MessageEvent(row.event,{data:JSON.stringify(row.data),lastEventId:String(row.id)}));
+      if(row.event==='done' || row.event==='failed')return this.close();
+    }
+    if(this.readyState===2)return;
+    if(batch.finished)return this.fail();
+    this.timer=setTimeout(()=>this.read(),Math.max(0,300-(performance.now()-start)));
+  }
 }
 
 // Maintain a short playout buffer, using the actual simulation clock. Flight
@@ -189,7 +270,8 @@ export function appendPose(live,p) {
 
 export function mountLab(view) {
   const meta=document.querySelector('meta[name="ponder-api"]');
-  const gateway=flightGateway(meta?.content??null,location.origin);
+  const transport=document.querySelector('meta[name="ponder-transport"]')?.content;
+  const gateway=flightGateway(meta?.content??null,location.origin,transport);
   const {api,shared,unavailable}=gateway;
   const shell=by('workbench'), selector=by('route-trigger'), connect=by('lab-connect');
   shell.classList.toggle('public-demo',shared);
@@ -331,6 +413,10 @@ export function mountLab(view) {
   async function check() {
     clearTimeout(polling);
     if (mode==='replay' || unavailable) return;
+    if(shared && document.hidden){
+      polling=setTimeout(check,60000);
+      return;
+    }
     try {health=await api('health');}
     catch {health={ok:false,message:shared?'暂时无法连接推理服务。':'请从启动网页脚本进入实验台。'};}
     if(mode==='replay')return;
@@ -351,7 +437,7 @@ export function mountLab(view) {
       tip='';instructions();
     }
     clearTimeout(polling);
-    if(mode!=='replay') polling=setTimeout(check,shared?30000:health.warming||health.starting?1800:8000);
+    if(mode!=='replay') polling=setTimeout(check,shared?(health.ok?120000:30000):health.warming||health.starting?1800:8000);
   }
   async function connection() {
     if(shared||busy) return;
@@ -501,7 +587,7 @@ export function mountLab(view) {
       const handle=gateway.session(await api('jobs',post(req)));
       if(current!==serial) return handle.cancel();
       job=handle;
-      const source=feed=new EventSource(handle.events);
+      const source=feed=handle.open();
       const queued=performance.now();
       const elapsed=()=>t('已等待 ','Waiting ')+Math.floor((performance.now()-queued)/1000)+' s';
       status(()=>t('任务已提交','Flight submitted'),elapsed);
@@ -535,7 +621,7 @@ export function mountLab(view) {
         // Model warm-up is an active event stream with heartbeats. Only
         // time out a broken connection, never a healthy but slow startup.
         const lost=()=>abort(()=>t('连接中断，请重新运行任务。','Connection lost. Start again.'));
-        if(source.readyState===EventSource.CLOSED)return lost();
+        if(source.readyState===2)return lost();
         status(()=>t('正在恢复数据连接…','Reconnecting…'),live?progress:elapsed);
         reconnectTimer ||= setTimeout(lost,60000);
       };
